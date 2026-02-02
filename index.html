@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFA Epsilon Eliminator - Project Report</title>
+    
+    <!-- External Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.2.4/dist/mermaid.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e40af;
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --sidebar-width: 280px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+            display: flex;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            height: 100vh;
+            position: fixed;
+            padding: 2rem;
+            border-right: 1px solid #e2e8f0;
+            overflow-y: auto;
+            top: 0; left: 0;
+        }
+
+        .brand {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 0;
+            color: #64748b;
+            text-decoration: none;
+            transition: 0.3s;
+            border-bottom: 1px solid transparent;
+        }
+
+        .nav-links i {
+            width: 24px;
+            text-align: center;
+            margin-right: 10px;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+            padding-left: 5px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 3rem 4rem;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        /* Markdown Styles */
+        h1, h2, h3 { color: #0f172a; margin-top: 2rem; margin-bottom: 1rem; }
+        h1 { font-size: 2.5rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 1rem; }
+        h2 { font-size: 1.8rem; margin-top: 3rem; }
+        
+        code { background: #f1f5f9; padding: 0.2rem 0.4rem; border-radius: 4px; font-family: 'Consolas', monospace; color: #2563eb; }
+        pre { background: #0f172a; color: #f8fafc; padding: 1.5rem; border-radius: 8px; overflow-x: auto; margin: 1.5rem 0; }
+        pre code { background: transparent; color: inherit; padding: 0; }
+        
+        table { width: 100%; border-collapse: collapse; margin: 2rem 0; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: var(--primary); color: white; }
+        
+        blockquote { border-left: 4px solid var(--primary); padding-left: 1rem; color: #475569; margin: 1.5rem 0; font-style: italic; background: #eff6ff; padding: 1rem; border-radius: 4px; }
+
+        /* Live Demo Section */
+        #demo-container {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        .input-group { margin-bottom: 1rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+        textarea { width: 100%; height: 150px; padding: 1rem; border: 2px solid #e2e8f0; border-radius: 8px; font-family: monospace; resize: vertical; }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .result-box {
+            margin-top: 1.5rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1rem;
+            border-left: 4px solid #10b981;
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .team-card { background: white; padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid #e2e8f0; transition: transform 0.3s; }
+        .team-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .team-card i { font-size: 2rem; color: var(--primary); margin-bottom: 1rem; }
+
+        /* Username Hover Effect */
+        .handle-text .default-msg { display: inline-block; }
+        .handle-text .hover-msg { display: none; }
+        .team-card:hover .handle-text .default-msg { display: none; }
+        .team-card:hover .handle-text .hover-msg { display: inline-block; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fas fa-sitemap"></i>
+            NFA Documentation
+        </div>
+        <div class="nav-links">
+            <a href="#overview"><i class="fas fa-book"></i> Overview</a>
+            <a href="#team"><i class="fas fa-users"></i> Team</a>
+            <a href="#logic"><i class="fas fa-cogs"></i> Logic & Formula</a>
+            <a href="#source-code"><i class="fas fa-code"></i> Source Code</a>
+            <a href="#demo-container"><i class="fas fa-play-circle"></i> Live Web Demo</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div id="markdown-output"></div>
+
+        <!-- LIVE DEMO SECTION IMPLEMENTED IN JS -->
+        <div id="demo-container">
+            <h2>Live Web Demo</h2>
+            <p>Test the algorithm directly in your browser using this structured input form.</p>
+            
+            <!-- Video Tutorial Section -->
+            <div style="background: #f1f5f9; border-left: 4px solid #2563eb; padding: 1rem; margin-bottom: 2rem; border-radius: 4px;">
+                <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: #1e293b;">
+                    <i class="fas fa-video" style="color: #2563eb; margin-right: 8px;"></i> Video Tutorial
+                </h3>
+                <p style="margin: 0;">
+                    <a href="https://drive.google.com/file/d/1vMmx7df3bqQtU3jUvelpq7Y8Vgts8ZWI/view?usp=sharing" target="_blank" style="color: #2563eb; text-decoration: none; font-weight: 600;">
+                        Click here to watch the project demonstration on Google Drive <i class="fas fa-external-link-alt" style="font-size: 0.8em;"></i>
+                    </a>
+                </p>
+            </div>
+            
+            <div class="input-group">
+                <h3>1. NFA Configuration</h3>
+                <table class="config-table" style="margin-bottom: 2rem;">
+                    <thead>
+                        <tr>
+                            <th style="width: 40%">Parameter</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Number of States</td>
+                            <td><input type="number" id="in-n-states" value="3" min="1" style="width: 100%; padding: 5px;"></td>
+                        </tr>
+                        <tr>
+                            <td>Symbols (space separated)</td>
+                            <td><input type="text" id="in-symbols" value="a b" style="width: 100%; padding: 5px;"></td>
+                        </tr>
+                        <tr>
+                            <td>Initial State ID</td>
+                            <td><input type="number" id="in-initial" value="0" min="0" style="width: 100%; padding: 5px;"></td>
+                        </tr>
+                        <tr>
+                            <td>Final State IDs (space separated)</td>
+                            <td><input type="text" id="in-finals" value="2" style="width: 100%; padding: 5px;"></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>2. Transitions Table</h3>
+                <table id="trans-table">
+                    <thead>
+                        <tr>
+                            <th>From State</th>
+                            <th>Symbol (use 'ε' or 'e')</th>
+                            <th>To State</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trans-body">
+                        <!-- Filled by JS -->
+                    </tbody>
+                </table>
+                <button type="button" onclick="addTransitionRow()" style="background: #64748b; margin-top: 10px; padding: 0.5rem 1rem;">
+                    <i class="fas fa-plus"></i> Add Transition
+                </button>
+            </div>
+            
+            <div style="margin-top: 2rem; border-top: 2px solid #e2e8f0; padding-top: 1rem;">
+                <button onclick="runNFA()" style="width: 100%; padding: 1rem; font-size: 1.1rem;">
+                    <i class="fas fa-bolt"></i> Run Elimination
+                </button>
+            </div>
+
+            <div id="demo-output" class="result-box">
+                <!-- Results go here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Project Data in Markdown Format -->
+    <script id="md-source" type="text/markdown">
+#  Practical Work: NFA ε-Transition Elimination
+
+
+> **Third-Year Engineering Students – Cyber Security Gr:01**
+
+A robust tool capable of automatically eliminating epsilon ($\epsilon$) transitions from Non-deterministic Finite Automata (NFA). This project transforms an NFA with instantaneous moves into an equivalent NFA without them.
+
+<div id="overview"></div>
+
+## 📖 Project Overview
+
+In automata theory, **$\epsilon$-transitions** allow an automaton to change states without consuming any input symbol. While useful for designing NFAs, they differ from standard DFAs or cleaned NFAs. This tool automates the conversion process using the standard algorithm:
+
+1.  **Symbolize**: Identify explicit transitions vs. epsilon moves.
+2.  **Closures**: Compute the $\epsilon$-closure for every state.
+3.  **Union**: Construct new transitions $\delta'(q, a)$.
+4.  **Finalize**: Update the set of final states.
+
+<div id="team"></div>
+
+## 👥 Team Members
+
+<div class="team-grid">
+    <a href="https://github.com/Abdelfatah10" target="_blank" class="team-card" style="text-decoration: none; color: inherit; display: block;">
+        <img src="https://github.com/Abdelfatah10.png" alt="Djaballah Abdelfatah" style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 1rem; border: 3px solid #f0f0f0;">
+        <h3>Djaballah Abdelfatah</h3>
+        <p>GROUP 01</p>
+        <div class="handle-text" style="margin-top: 10px; color: #2563eb; font-size: 0.9rem;">
+            <span class="default-msg">Click here</span>
+            <span class="hover-msg">@Abdelfatah10 <i class="fa-brands fa-github"></i></span>
+        </div>
+    </a>
+    <a href="https://github.com/mohamed-derardja" target="_blank" class="team-card" style="text-decoration: none; color: inherit; display: block;">
+        <img src="https://github.com/mohamed-derardja.png" alt="Derardja Mohamed" style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 1rem; border: 3px solid #f0f0f0;">
+        <h3>Derardja Mohamed</h3>
+        <p>GROUP 01</p>
+        <div class="handle-text" style="margin-top: 10px; color: #2563eb; font-size: 0.9rem;">
+            <span class="default-msg">Click here</span>
+            <span class="hover-msg">@mohamed-derardja <i class="fa-brands fa-github"></i></span>
+        </div>
+    </a>
+    <a href="https://github.com/Achouri-Mohamed-Tahar" target="_blank" class="team-card" style="text-decoration: none; color: inherit; display: block;">
+        <img src="https://github.com/Achouri-Mohamed-Tahar.png" alt="Achouri Mohamed Tahar" style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 1rem; border: 3px solid #f0f0f0;">
+        <h3>Achouri Mohamed Tahar</h3>
+        <p>GROUP 01</p>
+        <div class="handle-text" style="margin-top: 10px; color: #2563eb; font-size: 0.9rem;">
+            <span class="default-msg">Click here</span>
+            <span class="hover-msg">@Achouri-Mohamed-Tahar <i class="fa-brands fa-github"></i></span>
+        </div>
+    </a>
+</div>
+
+<div style="text-align: center; margin: 2rem 0;">
+    <a href="https://github.com/Abdelfatah10/Eliminating-Epsilon-Transitions/tree/main" target="_blank" 
+       style="background: #24292e; color: white; padding: 12px 24px; border-radius: 50px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center; gap: 10px; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+        <i class="fa-brands fa-github"></i> View Project Repository
+    </a>
+</div>
+
+<div id="logic"></div>
+
+## ⚙️ Architecture & Logic
+
+The transformation follows a rigorous mathematical process to convert an NFA with $\epsilon$-moves ($M_\epsilon$) into an equivalent NFA without them ($M'$).
+
+### 1. Mathematical Definitions
+
+Given an NFA $M_\epsilon = (Q, \Sigma, \delta, q_0, F)$, we verify the equivalence by constructing $M' = (Q, \Sigma, \delta', q_0, F')$.
+
+#### A. Epsilon Closure ($\epsilon\text{-closure}$)
+For a state $q$, the $\epsilon\text{-closure}(q)$ is the set of states reachable from $q$ taking only $\epsilon$-transitions (including $q$ itself).
+$$ \epsilon\text{-closure}(q) = \{ p \in Q \mid q \xrightarrow{\epsilon^*} p \} $$
+
+#### B. New Transition Function ($\delta'$)
+The new transition function eliminates intermediate $\epsilon$ steps. For every state $q$ and input symbol $a \in \Sigma$, the new transition is defined as:
+$$ \delta'(q, a) = \epsilon\text{-closure}(\delta(\epsilon\text{-closure}(q), a)) $$
+
+**Interpretation:**
+1.  **Start:** Determine all states reachable from $q$ via $\epsilon$-moves.
+2.  **Transition:** From those states, move on input symbol $a$.
+3.  **End:** From the resulting states, expand again via $\epsilon$-moves.
+
+#### C. New Final States ($F'$)
+The set of final states is updated to include any state that can reach an original final state purely via $\epsilon$-transitions.
+$$ F' = \{ q \in Q \mid \epsilon\text{-closure}(q) \cap F \neq \emptyset \} $$
+
+### 2. Algorithmic Workflow (5-Task Modules)
+
+The program architecture is strictly divided into 5 sequential modules as defined in the requirements:
+
+<div class="workflow-diagram" style="display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 2rem 0;">
+    <div style="background: #3b82f6; color: white; padding: 12px 24px; border-radius: 50px; font-weight: bold;">▶ Start</div>
+    <div style="font-size: 24px;">↓</div>
+    <div style="background: #e0f2fe; border: 2px solid #0284c7; padding: 15px 30px; border-radius: 8px; text-align: center; min-width: 300px;">
+        <strong>Task 1:</strong> Read the NFA<br><small>Input states, symbols, transitions</small>
+    </div>
+    <div style="font-size: 24px;">↓</div>
+    <div style="background: #dcfce7; border: 2px solid #16a34a; padding: 15px 30px; border-radius: 8px; text-align: center; min-width: 300px;">
+        <strong>Task 2:</strong> Calculate ε-closure<br><small>Find reachable states via epsilon</small>
+    </div>
+    <div style="font-size: 24px;">↓</div>
+    <div style="background: #fef9c3; border: 2px solid #ca8a04; padding: 15px 30px; border-radius: 8px; text-align: center; min-width: 300px;">
+        <strong>Task 3:</strong> Compute new transitions<br><small>Apply transformation formula δ'</small>
+    </div>
+    <div style="font-size: 24px;">↓</div>
+    <div style="background: #fed7aa; border: 2px solid #ea580c; padding: 15px 30px; border-radius: 8px; text-align: center; min-width: 300px;">
+        <strong>Task 4:</strong> Determine new final states<br><small>Check closure intersection with F</small>
+    </div>
+    <div style="font-size: 24px;">↓</div>
+    <div style="background: #ffe4e6; border: 2px solid #e11d48; padding: 15px 30px; border-radius: 8px; text-align: center; min-width: 300px;">
+        <strong>Task 5:</strong> Display the Automaton<br><small>Print results and transition table</small>
+    </div>
+    <div style="font-size: 24px;">↓</div>
+    <div style="background: #10b981; color: white; padding: 12px 24px; border-radius: 50px; font-weight: bold;">■ End</div>
+</div>
+
+### 3. Detailed Code Explanation for Each Task
+
+---
+
+#### 📘 Task 1: Read the NFA (`read_nfa`)
+
+**Purpose:** Collect all input data from the user to define the NFA structure.
+
+**What it does:**
+1. Prompts for the number of states ($|Q|$).
+2. Prompts for the number of input symbols ($|\Sigma|$), then reads each symbol.
+3. Reads the initial state ($q_0$) and validates it.
+4. Reads the set of final states ($F$).
+5. Reads transitions in the format `from symbol to`. Use `e` for epsilon ($\epsilon$).
+6. Stores regular transitions in `transitions[from][symbol_index][]` and epsilon transitions in `epsilon_transitions[from][]`.
+
+**Key Code Logic:**
+```c
+if (symbol == 'e') {
+    // Add to epsilon transitions
+    nfa->epsilon_transitions[from][nfa->epsilon_count[from]++] = to;
+} else {
+    // Add to regular transitions
+    nfa->transitions[from][sym_idx][nfa->transition_count[from][sym_idx]++] = to;
+}
+```
+
+---
+
+#### 📗 Task 2: Calculate ε-closure (`calculate_epsilon_closure`)
+
+**Purpose:** For every state $q$, find all states reachable by taking only $\epsilon$-transitions.
+
+**Algorithm:** Uses an iterative expansion (similar to BFS):
+1. Start with the state itself: $\epsilon\text{-closure}(q) = \{q\}$.
+2. For each state in the closure, check its epsilon neighbors.
+3. If a neighbor is not already in the closure, add it.
+4. Repeat until no new states are added.
+
+**Mathematical Definition:**
+$$ \epsilon\text{-closure}(q) = \{ p \in Q \mid q \xrightarrow{\epsilon^*} p \} $$
+
+**Key Code Logic:**
+```c
+int changed = 1;
+while (changed) {
+    changed = 0;
+    for (int i = 0; i < closure_count; i++) {
+        int current = closure[i];
+        for (int j = 0; j < nfa->epsilon_count[current]; j++) {
+            int next = nfa->epsilon_transitions[current][j];
+            if (!contains_state(closure, new_count, next)) {
+                closure[new_count++] = next;
+                changed = 1;
+            }
+        }
+    }
+    closure_count = new_count;
+}
+```
+
+---
+
+#### 📒 Task 3: Compute New Transitions (`compute_new_transitions`)
+
+**Purpose:** Build the new transition function $\delta'$ that has no epsilon moves.
+
+**Algorithm:** For each state $q$ and each symbol $a$:
+1. **Expand Start:** Get $P = \epsilon\text{-closure}(q)$.
+2. **Move:** From all states in $P$, follow transitions on symbol $a$ to get intermediate set $R$.
+3. **Expand End:** For each state in $R$, compute its epsilon closure and union them.
+4. Store the result as $\delta'(q, a)$.
+
+**Mathematical Formula:**
+$$ \delta'(q, a) = \bigcup_{p \in \epsilon\text{-closure}(q)} \epsilon\text{-closure}(\delta(p, a)) $$
+
+**Key Code Logic:**
+```c
+// Step 1: Expand via epsilon from state q
+for (int i = 0; i < nfa->closure_count[state]; i++) {
+    int closure_state = nfa->epsilon_closure[state][i];
+    
+    // Step 2: Move on symbol
+    for (int j = 0; j < nfa->transition_count[closure_state][sym_idx]; j++) {
+        int dest = nfa->transitions[closure_state][sym_idx][j];
+        next_states[next_count++] = dest;
+    }
+}
+
+// Step 3: Expand destinations via epsilon
+for (int i = 0; i < next_count; i++) {
+    int next = next_states[i];
+    for (int j = 0; j < nfa->closure_count[next]; j++) {
+        int closure_dest = nfa->epsilon_closure[next][j];
+        new_transitions[state][sym_idx][count++] = closure_dest;
+    }
+}
+```
+
+---
+
+#### 📕 Task 4: Determine New Final States (`determine_final_states`)
+
+**Purpose:** Update the set of final states $F'$ based on epsilon reachability.
+
+**Rule:** A state $q$ becomes a final state if its epsilon closure contains any original final state.
+$$ F' = \{ q \in Q \mid \epsilon\text{-closure}(q) \cap F \neq \emptyset \} $$
+
+**Why?** If a state can reach a final state via epsilon (without consuming input), it should also be considered accepting.
+
+**Key Code Logic:**
+```c
+for (int state = 0; state < nfa->num_states; state++) {
+    for (int i = 0; i < nfa->closure_count[state]; i++) {
+        // Check if any state in the closure is a final state
+        if (contains_state(nfa->final_states, nfa->num_final_states, 
+                           nfa->epsilon_closure[state][i])) {
+            new_final_states[(*num_new_final)++] = state;
+            break;  // Found one, no need to check more
+        }
+    }
+}
+```
+
+---
+
+#### 📙 Task 5: Display the Automaton (`display_automaton`)
+
+**Purpose:** Output the resulting NFA without epsilon transitions in a readable format.
+
+**What it prints:**
+1. The set of states $Q$.
+2. The input alphabet $\Sigma$.
+3. The initial state $q_0$.
+4. The new final states $F'$.
+5. The new transition table $\delta'(q, a)$ for all valid transitions.
+
+**Key Code Logic:**
+```c
+printf("States: { ");
+for (int i = 0; i < nfa->num_states; i++) printf("%d ", i);
+printf("}\n");
+
+printf("Transitions:\n");
+for (int state = 0; state < nfa->num_states; state++) {
+    for (int sym_idx = 0; sym_idx < nfa->num_symbols; sym_idx++) {
+        if (new_transition_count[state][sym_idx] > 0) {
+            printf("δ(%d, %c) = { ", state, nfa->symbols[sym_idx]);
+            for (int i = 0; i < new_transition_count[state][sym_idx]; i++) {
+                printf("%d ", new_transitions[state][sym_idx][i]);
+            }
+            printf("}\n");
+        }
+    }
+}
+```
+
+---
+
+<div id="source-code"></div>
+
+## 💻 Source Code
+
+```c
+// Djaballah Abdelfatah "G01 Security"
+// Derarja Mohamed "G01 Security"
+// Achouri Mohamed Tahar "G01 Security"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+
+#define MAX_STATES 50
+#define MAX_SYMBOLS 26
+
+typedef struct {
+    int num_states;
+    int num_symbols;
+    char symbols[MAX_SYMBOLS];
+    int initial_state;
+
+    int num_final_states;
+    int final_states[MAX_STATES];
+
+    int transitions[MAX_STATES][MAX_SYMBOLS][MAX_STATES];  
+    int transition_count[MAX_STATES][MAX_SYMBOLS];
+
+    int epsilon_transitions[MAX_STATES][MAX_STATES]; 
+    int epsilon_count[MAX_STATES];
+
+    int epsilon_closure[MAX_STATES][MAX_STATES];      
+    int closure_count[MAX_STATES];
+
+} NFA;
+
+void read_nfa(NFA *nfa);
+void calculate_epsilon_closure(NFA *nfa);
+void compute_new_transitions(NFA *nfa, int new_transitions[MAX_STATES][MAX_SYMBOLS][MAX_STATES], 
+                             int new_transition_count[MAX_STATES][MAX_SYMBOLS]);
+void determine_final_states(NFA *nfa, int *new_final_states, int *num_new_final);
+void display_automaton(NFA *nfa, int new_transitions[MAX_STATES][MAX_SYMBOLS][MAX_STATES], 
+                       int new_transition_count[MAX_STATES][MAX_SYMBOLS],
+                       int *new_final_states, int num_new_final);
+
+bool contains_state(int *array, int count, int state) {
+    for (int i = 0; i < count; i++) {
+        if (array[i] == state) return true;
+    }
+    return false;
+}
+
+
+// Task 1: Read NFA with Epsilon Transitions
+void read_nfa(NFA *nfa) {
+    printf("\t 1/ Reading NFA \n");
+    
+    printf("Enter number of states: ");
+    scanf("%d", &nfa->num_states);
+    
+    printf("Enter number of symbols (excluding epsilon): ");
+    scanf("%d", &nfa->num_symbols);
+    
+    printf("Enter the symbols (space-separated): ");
+    for (int i = 0; i < nfa->num_symbols; i++) {
+        scanf(" %c", &nfa->symbols[i]);
+    }
+    
+    printf("Enter initial state: ");
+    scanf("%d", &nfa->initial_state);
+    
+    // Validate initial state
+    if (nfa->initial_state < 0 || nfa->initial_state >= nfa->num_states) {
+        printf("Invalid initial state! Must be between 0 and %d.\n", nfa->num_states - 1);
+        nfa->initial_state = 0;
+    }
+    
+    printf("Enter number of final states: ");
+    scanf("%d", &nfa->num_final_states);
+    
+    printf("Enter final states (space-separated): ");
+    for (int i = 0; i < nfa->num_final_states; i++) {
+        scanf("%d", &nfa->final_states[i]);
+        // Validate final state
+        if (nfa->final_states[i] < 0 || nfa->final_states[i] >= nfa->num_states) {
+            printf("Invalid final state! Must be between 0 and %d.\n", nfa->num_states - 1);
+            i--;
+        }
+    }
+    
+    // Initialize transition counters to zero
+    for (int i = 0; i < nfa->num_states; i++) {
+        for (int j = 0; j < nfa->num_symbols; j++) {
+            nfa->transition_count[i][j] = 0;
+        }
+        nfa->epsilon_count[i] = 0;
+    }
+    
+    printf("\nEnter transitions (q_from symbol q_to) or (q_from e q_to) for epsilon.\n");
+    printf("Enter -1 e -1 to stop:\n");
+    
+    int from, to;
+    char symbol;
+    
+    while (1) {
+        scanf("%d %c %d", &from, &symbol, &to);
+        
+        if (from == -1) break;
+        
+        // Validate state indices
+        if (from < 0 || from >= nfa->num_states || to < 0 || to >= nfa->num_states) {
+            printf("Invalid state index! States must be between 0 and %d.\n", nfa->num_states - 1);
+            continue;
+        }
+        
+        if (symbol == 'e') {
+            // Add to epsilon transitions
+            if (nfa->epsilon_count[from] < MAX_STATES) {
+                nfa->epsilon_transitions[from][nfa->epsilon_count[from]++] = to;
+            }
+        } else {
+            // Add to regular transitions - find symbol index
+            int found = 0;
+            for (int i = 0; i < nfa->num_symbols; i++) {
+                if (nfa->symbols[i] == symbol) {
+                    if (nfa->transition_count[from][i] < MAX_STATES) {
+                        nfa->transitions[from][i][nfa->transition_count[from][i]++] = to;
+                    }
+                    found = 1;
+                    break;
+                }
+            }
+            if (!found) {
+                printf("Symbol '%c' not found in symbol list!\n", symbol);
+            }
+        }
+    }
+    
+    printf("NFA read successfully!\n\n");
+}
+
+// Task 2: Calculate Epsilon Closure
+void calculate_epsilon_closure(NFA *nfa) {
+    printf("\t 2/ Calculating Epsilon Closure \n");
+    
+    for (int state = 0; state < nfa->num_states; state++) {
+        int closure[MAX_STATES];
+        int closure_count = 1;
+        closure[0] = state;
+        
+        int changed = 1;
+        while (changed) {
+            changed = 0;
+            int new_count = closure_count;
+            
+            for (int i = 0; i < closure_count; i++) {
+                int current = closure[i];
+                for (int j = 0; j < nfa->epsilon_count[current]; j++) {
+                    int next = nfa->epsilon_transitions[current][j];
+                    if (!contains_state(closure, new_count, next)) {
+                        closure[new_count++] = next;
+                        changed = 1;
+                    }
+                }
+            }
+            closure_count = new_count;
+        }
+        
+        nfa->closure_count[state] = closure_count;
+        memcpy(nfa->epsilon_closure[state], closure, (size_t)closure_count * sizeof(int));
+        
+        printf("ε-closure(%d) = { ", state);
+        for (int i = 0; i < closure_count; i++) {
+            printf("%d ", closure[i]);
+        }
+        printf("}\n");
+    }
+    
+    printf("\n");
+}
+
+// Task 3: Compute New Transitions without Epsilon
+void compute_new_transitions(NFA *nfa, int new_transitions[MAX_STATES][MAX_SYMBOLS][MAX_STATES], 
+                             int new_transition_count[MAX_STATES][MAX_SYMBOLS]) {
+    printf("\t 3/ Computing New Transitions (without epsilon) \n");
+    
+    // Initialize new transition counters
+    for (int i = 0; i < nfa->num_states; i++) {
+        for (int j = 0; j < nfa->num_symbols; j++) {
+            new_transition_count[i][j] = 0;
+        }
+    }
+    
+    for (int state = 0; state < nfa->num_states; state++) {
+        for (int sym_idx = 0; sym_idx < nfa->num_symbols; sym_idx++) {
+            int next_states[MAX_STATES];
+            int next_count = 0;
+            
+            for (int i = 0; i < nfa->closure_count[state]; i++) {
+                int closure_state = nfa->epsilon_closure[state][i];
+                for (int j = 0; j < nfa->transition_count[closure_state][sym_idx]; j++) {
+                    int dest = nfa->transitions[closure_state][sym_idx][j];
+                    if (!contains_state(next_states, next_count, dest)) {
+                        next_states[next_count++] = dest;
+                    }
+                }
+            }
+            
+            for (int i = 0; i < next_count; i++) {
+                int next = next_states[i];
+                for (int j = 0; j < nfa->closure_count[next]; j++) {
+                    int closure_dest = nfa->epsilon_closure[next][j];
+                    if (!contains_state(new_transitions[state][sym_idx], new_transition_count[state][sym_idx], closure_dest)) {
+                        if (new_transition_count[state][sym_idx] < MAX_STATES) {
+                            new_transitions[state][sym_idx][new_transition_count[state][sym_idx]++] = closure_dest;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    printf("New transitions computed successfully!\n\n");
+}
+
+// Task 4: Determine New Final States
+void determine_final_states(NFA *nfa, int *new_final_states, int *num_new_final) {
+    printf("\t 4/ Determining New Final States \n");
+    
+    *num_new_final = 0;
+    
+    for (int state = 0; state < nfa->num_states; state++) {
+        for (int i = 0; i < nfa->closure_count[state]; i++) {
+            if (contains_state(nfa->final_states, nfa->num_final_states, nfa->epsilon_closure[state][i])) {
+                new_final_states[(*num_new_final)++] = state;
+                break;
+            }
+        }
+    }
+    
+    printf("New final states: { ");
+    for (int i = 0; i < *num_new_final; i++) {
+        printf("%d ", new_final_states[i]);
+    }
+    printf("}\n\n");
+}
+
+// Task 5: Display the New Automaton
+void display_automaton(NFA *nfa, int new_transitions[MAX_STATES][MAX_SYMBOLS][MAX_STATES], 
+                       int new_transition_count[MAX_STATES][MAX_SYMBOLS],
+                       int *new_final_states, int num_new_final) {
+    printf("\t 5/ Displaying the New Automaton \n");
+    
+    printf("States: { ");
+    for (int i = 0; i < nfa->num_states; i++) printf("%d ", i);
+    printf("}\n");
+    
+    printf("Symbols: { ");
+    for (int i = 0; i < nfa->num_symbols; i++) printf("%c ", nfa->symbols[i]);
+    printf("}\n");
+    
+    printf("Initial state: %d\n", nfa->initial_state);
+    printf("Final states: { ");
+    for (int i = 0; i < num_new_final; i++) printf("%d ", new_final_states[i]);
+    printf("}\n\n");
+    
+    printf("Transitions:\n");
+    for (int state = 0; state < nfa->num_states; state++) {
+        for (int sym_idx = 0; sym_idx < nfa->num_symbols; sym_idx++) {
+            if (new_transition_count[state][sym_idx] > 0) {
+                printf("δ(%d, %c) = { ", state, nfa->symbols[sym_idx]);
+                for (int i = 0; i < new_transition_count[state][sym_idx]; i++) {
+                    printf("%d ", new_transitions[state][sym_idx][i]);
+                }
+                printf("}\n");
+            }
+        }
+    }
+    
+    printf("\n=== Epsilon Elimination Complete ===\n");
+}
+
+int main() {
+    NFA nfa;
+    int new_transitions[MAX_STATES][MAX_SYMBOLS][MAX_STATES];
+    int new_transition_count[MAX_STATES][MAX_SYMBOLS];
+    int new_final_states[MAX_STATES];
+    int num_new_final;
+
+    printf("\t\t\t\t  Welcome to the NFA Epsilon Transition Elimination Program  \n");
+
+    
+    read_nfa(&nfa);
+    calculate_epsilon_closure(&nfa);
+    compute_new_transitions(&nfa, new_transitions, new_transition_count);
+    determine_final_states(&nfa, new_final_states, &num_new_final);
+    display_automaton(&nfa, new_transitions, new_transition_count, new_final_states, num_new_final);
+    
+    return 0;
+}
+```
+    </script>
+
+    <script>
+        // --- 1. Markdown Parsing ---
+        const mdSource = document.getElementById('md-source').innerText;
+        const outputDiv = document.getElementById('markdown-output');
+        outputDiv.innerHTML = marked.parse(mdSource);
+
+        // --- 2. Initialize Visuals ---
+        document.addEventListener("DOMContentLoaded", function() {
+            // Render Math
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ]
+            });
+            // Render Diagrams
+            mermaid.initialize({ startOnLoad: true });
+            
+            // Set default demo transitions
+            const defaults = [
+                {u:0, s:'ε', v:1},
+                {u:1, s:'a', v:2},
+                {u:2, s:'b', v:0},
+                {u:0, s:'b', v:1}
+            ];
+            defaults.forEach(d => addTransitionRow(d.u, d.s, d.v));
+        });
+
+        // --- Helper: Add Transition Row ---
+        function addTransitionRow(u='', s='', v='') {
+            const tbody = document.getElementById('trans-body');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="number" class="t-from" value="${u}" style="width:100%; padding:5px; text-align:center;"></td>
+                <td><input type="text" class="t-sym" value="${s}" placeholder="ε" style="width:100%; padding:5px; text-align:center;"></td>
+                <td><input type="number" class="t-to" value="${v}" style="width:100%; padding:5px; text-align:center;"></td>
+                <td style="text-align:center;">
+                    <button onclick="this.closest('tr').remove()" style="background:#ef4444; padding:5px 10px; font-size:0.8rem;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        // --- 3. Live NFA JS Logic ---
+        function runNFA() {
+            try {
+                // Get Configuration
+                const n_states = parseInt(document.getElementById('in-n-states').value);
+                const symbolStr = document.getElementById('in-symbols').value.trim();
+                const symbols = symbolStr === '' ? [] : symbolStr.split(/\s+/);
+                const n_symbols = symbols.length;
+                const initial = parseInt(document.getElementById('in-initial').value);
+                const finalStr = document.getElementById('in-finals').value.trim();
+                const final_states = finalStr === '' ? [] : finalStr.split(/\s+/).map(x => parseInt(x));
+
+                // Validate
+                if (isNaN(n_states) || n_states < 1) throw new Error("Invalid number of states.");
+                
+                // Initialize Adjacency
+                let adj = Array(n_states).fill().map(() => Array(n_symbols).fill().map(() => []));
+                let eps_adj = Array(n_states).fill().map(() => []);
+
+                // Read Transitions Table
+                const rows = document.querySelectorAll('#trans-body tr');
+                rows.forEach(row => {
+                    const u_in = row.querySelector('.t-from').value;
+                    const s_in = row.querySelector('.t-sym').value.trim();
+                    const v_in = row.querySelector('.t-to').value;
+
+                    if (u_in === '' || s_in === '' || v_in === '') return; // Skip incomplete
+
+                    const u = parseInt(u_in);
+                    const v = parseInt(v_in);
+
+                    if (isNaN(u) || u < 0 || u >= n_states) return; // Invalid state
+                    if (isNaN(v) || v < 0 || v >= n_states) return; // Invalid state
+
+                    if (s_in === 'e' || s_in === 'ε' || s_in === 'epsilon') {
+                        eps_adj[u].push(v);
+                    } else {
+                        const s_idx = symbols.indexOf(s_in);
+                        if (s_idx !== -1) {
+                            adj[u][s_idx].push(v);
+                        }
+                    }
+                });
+
+                // 1. Closures (BFS/DFS)
+                function getClosure(state) {
+                    let closure = new Set([state]);
+                    let queue = [state];
+                    while(queue.length > 0) {
+                        let curr = queue.shift();
+                        for(let next_node of eps_adj[curr]) {
+                            if(!closure.has(next_node)) {
+                                closure.add(next_node);
+                                queue.push(next_node);
+                            }
+                        }
+                    }
+                    return Array.from(closure).sort((a,b) => a-b);
+                }
+
+                let closures = [];
+                for(let i=0; i<n_states; i++) closures.push(getClosure(i));
+
+                // 2. New Transitions
+                let new_transitions = []; // {from, char, to}
+                
+                for(let q=0; q<n_states; q++) {
+                    for(let s=0; s<n_symbols; s++) {
+                        let symbol = symbols[s];
+                        
+                        // Step 1: Start Closure
+                        let start_closure = closures[q];
+                        
+                        // Step 2: Move on symbol
+                        let intermediate = new Set();
+                        for(let start_node of start_closure) {
+                            for(let target of adj[start_node][s]) {
+                                intermediate.add(target);
+                            }
+                        }
+                        
+                        // Step 3: End Closure
+                        let final_targets = new Set();
+                        for(let inter_node of intermediate) {
+                            let inter_closure = closures[inter_node];
+                            for(let node of inter_closure) final_targets.add(node);
+                        }
+                        
+                        // Store
+                        Array.from(final_targets).sort((a,b)=>a-b).forEach(t => {
+                            new_transitions.push({u: q, s: symbol, v: t});
+                        });
+                    }
+                }
+
+                // 3. New Final States
+                let new_final = new Set();
+                for(let q=0; q<n_states; q++) {
+                    let c = closures[q];
+                    for(let node of c) {
+                        if(final_states.includes(node)) {
+                            new_final.add(q);
+                            break;
+                        }
+                    }
+                }
+
+                // Render output
+                let html = `<h3 style="margin-top:0">📊 Transformation Results</h3>`;
+                
+                // 1. Closures Table
+                html += `<h4 style="margin-top:1.5rem">1. Epsilon Closures</h4>`;
+                html += `<table><thead><tr><th>State</th><th>Closure Set (Reachable via ε)</th></tr></thead><tbody>`;
+                closures.forEach((c, i) => {
+                    html += `<tr><td><strong>q${i}</strong></td><td>{ ${c.join(', ')} }</td></tr>`;
+                });
+                html += `</tbody></table>`;
+
+                // 2. Transitions Table
+                html += `<h4 style="margin-top:1.5rem">2. New Transitions (No Epsilon)</h4>`;
+                html += `<table><thead><tr><th>From State</th><th>Input Symbol</th><th>To State</th></tr></thead><tbody>`;
+                if(new_transitions.length === 0) {
+                    html += `<tr><td colspan="3" style="text-align:center; color:#64748b; font-style:italic;">No transitions generated</td></tr>`;
+                } else {
+                    new_transitions.forEach(t => {
+                        html += `<tr><td>q${t.u}</td><td><span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-family:monospace">${t.s}</span></td><td>q${t.v}</td></tr>`;
+                    });
+                }
+                html += `</tbody></table>`;
+                
+                // 3. Final States
+                const finals = Array.from(new_final).sort((a,b)=>a-b);
+                html += `<h4 style="margin-top:1.5rem">3. New Final States</h4>`;
+                html += `<div style="background:white; padding:1.5rem; border-radius:8px; border:1px solid #e2e8f0; text-align:center; font-size:1.2rem; color:#166534; background:#f0fdf4; border-color:#bbf7d0;">
+                    <i class="fas fa-flag-checkered"></i> <strong>F' = { ${finals.join(', ')} }</strong>
+                </div>`;
+
+                const output = document.getElementById('demo-output');
+                output.innerHTML = html;
+                output.style.display = 'block';
+
+            } catch(e) {
+                alert("Error parsing input: " + e.message);
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>
